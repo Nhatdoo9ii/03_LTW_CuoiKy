@@ -193,8 +193,18 @@ const CheckoutPage = () => {
 
   const { subtotal, discountAmount, totalPrice } = bookingAmounts;
 
-  // Bảo vệ luồng: nếu người dùng F5 hoặc gõ thẳng /checkout khi chưa chọn ghế -> về Trang chủ
-  if (!hasCompleted && (selectedSeats.length === 0 || !showtimeInfo)) {
+// Bảo vệ luồng: không có suất chiếu thì về Trang chủ
+  if (!hasCompleted && !showtimeInfo) {
+    return <Navigate to="/" replace />;
+  }
+
+  // Nếu chưa chọn ghế và KHÔNG phải vừa bị lỗi trùng ghế (409) thì mới về Trang chủ
+  if (
+    !hasCompleted &&
+    selectedSeats.length === 0 &&
+    !submitError &&
+    conflictSeats.length === 0
+  ) {
     return <Navigate to="/" replace />;
   }
 
