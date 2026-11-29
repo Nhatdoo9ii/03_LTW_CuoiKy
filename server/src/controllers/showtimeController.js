@@ -1,6 +1,24 @@
 import Showtime from '../models/Showtime.js';
 import Movie from '../models/Movie.js';
 import Room from '../models/Room.js';
+import Booking from '../models/Booking.js';
+
+// Lấy ngày hôm nay theo giờ Việt Nam (YYYY-MM-DD)
+const getTodayDateStr = () => {
+  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return now.toISOString().slice(0, 10);
+};
+
+// Tự động xóa sạch suất chiếu & vé của các ngày đã qua khỏi MongoDB
+const cleanupPastShowtimes = async () => {
+  const todayStr = getTodayDateStr();
+  const pastShowtimes = await Showtime.find({ date: { $lt: todayStr } }).select('_id');
+  if (pastShowtimes.length > 0) {
+    const pastIds = pastShowtimes.map((s) => s._id);
+    await Booking.deleteMany({ showtimeId: { $in: pastIds } });
+    await Showtime.deleteMany({ _id: { $in: pastIds } });
+  }
+};
 
 // Hàm phụ: đổi chuỗi giờ "18:30" thành tổng số phút tính từ 00:00 (VD: 1110 phút)
 const timeToMinutes = (timeStr) => {
@@ -106,8 +124,10 @@ const parseShowtimePrices = (body) => {
 // @access  Public
 export const getShowtimes = async (req, res, next) => {
   try {
+    await cleanupPastShowtimes(); // Tự động dọn dữ liệu ngày cũ
+
     const { movieId, roomId, date } = req.query;
-    const filter = {};
+    const filter = {date: { $gte: getTodayDateStr() }};
 
     // Bước 1: Tạo điều kiện lọc nếu người dùng có truyền tham số trên URL
     if (movieId) {
@@ -124,7 +144,7 @@ export const getShowtimes = async (req, res, next) => {
     const showtimes = await Showtime.find(filter)
       .populate('movieId', 'title originalTitle genres duration ageRating posterUrl status')
       .populate('roomId', 'name totalRows seatsPerRow vipRows isActive')
-      .sort({ date: 1, startTime: 1 });
+      .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -181,6 +201,12 @@ export const createShowtime = async (req, res, next) => {
       });
     }
 
+    if (date < getTodayDateStr()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Không thể tạo suất chiếu cho ngày trong quá khứ',
+      });
+    }
     // Bước 2: Kiểm tra giá vé hợp lệ
     const { basePrice, vipSurcharge } = parseShowtimePrices(body);
 

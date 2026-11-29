@@ -305,14 +305,8 @@ const AdminShowtimesPage = () => {
     });
   }
 
-  // Sắp xếp theo ngày và giờ bắt đầu tăng dần
-  const sortedShowtimes = [...finalShowtimes].sort((a, b) => {
-    const dateCompare = String(a.date || '').localeCompare(String(b.date || ''));
-    if (dateCompare !== 0) {
-      return dateCompare;
-    }
-    return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
-  });
+// Giữ nguyên thứ tự mới thêm lên đầu (đã sort createdAt: -1 từ Backend)
+const sortedShowtimes = finalShowtimes;
 
   // Bước 6: Tính phân trang cho bảng danh sách
   const totalPages = Math.max(

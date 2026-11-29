@@ -66,7 +66,12 @@ function MovieDetailPage() {
 
   // Lấy danh sách ngày chiếu động từ suất chiếu thật trong DB (hoặc 5 ngày tới nếu chưa có suất)
   const dateOptions = useMemo(() => {
-    const apiShowtimes = apiResponse?.data?.showtimes;
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const apiShowtimes = (apiResponse?.data?.showtimes || []).filter(
+      (st) => st.date >= todayStr
+    );
+
     if (Array.isArray(apiShowtimes) && apiShowtimes.length > 0) {
       const uniqueDates = [...new Set(apiShowtimes.map((st) => st.date))].sort();
       return uniqueDates.map(formatDateOption);
