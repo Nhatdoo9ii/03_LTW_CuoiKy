@@ -109,6 +109,12 @@ export const createBooking = async (req, res, next) => {
       throw new Error('Không tìm thấy suất chiếu');
     }
 
+    const todayStr = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (showtime.date < todayStr) {
+      res.status(400);
+      throw new Error('Không thể đặt vé cho suất chiếu đã qua');
+    }
+
     const alreadyBooked = uniqueSeatIds.filter((seatId) =>
       showtime.bookedSeats.includes(seatId)
     );
